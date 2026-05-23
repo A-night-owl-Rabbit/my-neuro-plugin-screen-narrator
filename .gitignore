@@ -1,0 +1,9 @@
+# 本地运行时 / 调试
+*.log
+.runtime/
+
+# 编辑器 / 系统临时文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

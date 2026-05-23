@@ -1,0 +1,10 @@
+{
+  "name": "screen-narrator",
+  "displayName": "屏幕转述",
+  "version": "1.0.0",
+  "author": "official",
+  "description": "用户每次发话前自动截取桌面截图，由独立视觉模型转述为中文文字，并通过 system prompt 注入主对话上下文，让主 LLM 在不破坏对话历史的前提下感知用户屏幕。",
+  "framework_version": ">=1.0.0",
+  "main": "index.js",
+  "lang": "js"
+}
