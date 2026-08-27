@@ -7,6 +7,15 @@ const { ipcRenderer } = require('electron');
 const PATCH_ID = 'screen-narrator';
 const TAG = '[屏幕转述]';
 
+function normalizeChatCompletionsEndpoint(url) {
+    const value = String(url || '').trim();
+    if (!value) return '';
+    if (/\/chat\/completions\/?$/i.test(value)) {
+        return value.replace(/\/+$/, '');
+    }
+    return `${value.replace(/\/+$/, '')}/chat/completions`;
+}
+
 class ScreenNarratorPlugin extends Plugin {
     static _toBool(val, defaultVal = true) {
         if (typeof val === 'boolean') return val;
@@ -48,10 +57,10 @@ class ScreenNarratorPlugin extends Plugin {
             this.context.log('info', `${TAG} 已禁用，将不会拦截用户消息`);
             return;
         }
-        if (!this._apiUrl || !this._apiKey || !this._model) {
+        if (!this._apiUrl || !this._model) {
             this.context.log(
                 'warn',
-                `${TAG} 视觉模型未完整配置，插件不会工作。请在插件配置中填写 vision_model.api_url / api_key / model`
+                `${TAG} 视觉模型未完整配置，插件不会工作。请为 vision_model 选择提供商，或保留旧 api_url / api_key / model 配置`
             );
             return;
         }
@@ -77,7 +86,7 @@ class ScreenNarratorPlugin extends Plugin {
      */
     async onUserInput(event) {
         if (!this._enabled) return;
-        if (!this._apiUrl || !this._apiKey || !this._model) return;
+        if (!this._apiUrl || !this._model) return;
 
         const source = event && event.source ? String(event.source) : '';
         if (this._triggerSources.length > 0 && source && !this._triggerSources.includes(source)) {
@@ -145,13 +154,45 @@ class ScreenNarratorPlugin extends Plugin {
         const rawResponseMax = parseInt(cfg.response_max_tokens, 10);
         this._responseMaxTokens = Number.isFinite(rawResponseMax) && rawResponseMax > 0 ? rawResponseMax : 800;
 
-        const vm = cfg.vision_model || {};
+        const vm = this._resolveVisionModel(cfg.vision_model || {});
         this._apiUrl = String(vm.api_url || '').trim();
         this._apiKey = String(vm.api_key || '').trim();
         this._model  = String(vm.model || '').trim();
 
         this._narrationPrompt = String(cfg.narration_prompt || '').trim();
         this._injectionPrefix = String(cfg.injection_prefix || '').trim();
+    }
+
+    _resolveVisionModel(modelConfig) {
+        const original = { ...(modelConfig || {}) };
+        const providerId = String(original.provider_id || '').trim();
+        const providerModelId = providerId ? String(original.model_id || '').trim() : '';
+        let resolved = null;
+
+        if (providerId) {
+            resolved = this.context.resolveLLM(providerId, providerModelId || null);
+        } else if (original.api_url && original.api_key && original.model) {
+            resolved = original;
+        } else {
+            resolved = this.context.resolveLLM(null, null);
+            if (!resolved?.api_url && global.voiceChat?.API_URL) {
+                resolved = {
+                    api_url: global.voiceChat.API_URL,
+                    api_key: global.voiceChat.API_KEY || '',
+                    model: global.voiceChat.MODEL || ''
+                };
+            }
+        }
+
+        if (!resolved?.api_url || !resolved?.model) {
+            return original;
+        }
+        return {
+            ...original,
+            api_url: normalizeChatCompletionsEndpoint(resolved.api_url),
+            api_key: resolved.api_key || '',
+            model: resolved.model
+        };
     }
 
     async _takeScreenshot() {
