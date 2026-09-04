@@ -1,10 +1,15 @@
 # 屏幕转述（Screen Narrator） v1.0.0
 
+> [my-neuro(肥牛)](https://github.com/morettt/my-neuro) 社区插件发布仓库 · 需要一个视觉模型 API · 当前版本：1.0.0
+
 **my-neuro** 生态下的 **live-2d 社区插件**：在用户每次发话前自动截取桌面截图，由**独立视觉模型**转述为中文文字，并通过 system prompt 注入主对话上下文，让主 LLM 在不破坏对话历史的前提下感知用户屏幕。
 
-**仓库地址：** [https://github.com/A-night-owl-Rabbit/my-neuro-plugin-screen-narrator](https://github.com/A-night-owl-Rabbit/my-neuro-plugin-screen-narrator)
+## 这是什么？（给完全没接触过的小白）
 
----
+- **插件**：给肥牛加功能的"扩展包"，放进插件文件夹、重启一次就生效
+- 装上它，肥牛就**长了一双能随时看你屏幕的眼睛**：你每次跟她说话前，她会自动截一张屏幕画面，让一个"看图 AI"用文字描述屏幕上正在发生的事，然后她就能知道你在干嘛了
+- 效果：你在看视频时说「这个真搞笑」，她知道你在看什么视频；你写代码时抱怨一句，她知道你在折腾什么项目——不需要你解释半天
+- **隐私提示**：截图会发送到你配置的视觉模型服务商；失败时静默跳过，绝不会卡住你的消息
 
 ## 功能概览
 
@@ -56,7 +61,15 @@
 
 ---
 
-## 安装方式
+## 安装教程
+
+**方式一（推荐）：WebUI 插件广场一键安装**
+
+1. 打开 my-neuro 的 WebUI 控制面板 → 「广场」→ 插件广场
+2. 找到本插件，点击安装（已装过则点更新）
+3. 重启 Live2D 桌宠
+
+**方式二：手动安装**
 
 将整个插件目录放到 my-neuro 的社区插件路径下：
 
@@ -69,6 +82,12 @@ live-2d/plugins/community/screen-narrator/
 在 my-neuro 插件管理中启用本插件，配置好视觉模型的 API 地址与 Key 后重启或热重载即可。
 
 > 若从内置插件目录迁移：内置版位于 `plugins/built-in/screen-narrator/`，社区版路径为 `plugins/community/screen-narrator/`，二者代码相同，择一启用即可。
+
+**视觉模型 Key 怎么拿（以硅基流动为例）**：
+
+1. 打开 [siliconflow.cn](https://siliconflow.cn) 注册账号并充值（视觉转述每次只花几分钱）
+2. 在「API 密钥」页新建一把 Key 并复制
+3. 粘贴到插件配置的 `vision_model.api_key`；模型名保持默认 `Qwen/Qwen3-VL-32B-Instruct` 即可
 
 ---
 
@@ -119,6 +138,32 @@ live-2d/plugins/community/screen-narrator/
 - 视觉模型选型建议：优先选支持中文、响应较快的 VL 模型；`image_detail=low` 可显著省 token。
 
 ---
+
+## 使用教程（照着做就行）
+
+1. 配好视觉模型 API 地址与 Key，重启桌宠
+2. 正常聊天即可——它是全自动的，不需要任何指令
+3. 验证：打开一个有明显内容的窗口（比如一篇带图的文章），对肥牛说「你知道我现在屏幕上是什么吗」，她应该能描述出来
+4. 嫌转述太频繁费钱？把 `min_interval_ms` 设大一点（如 60000 = 一分钟内复用同一次转述）
+
+## 常见问题（FAQ）
+
+- **装了但肥牛"看不见"我的屏幕？** 确认 `vision_model.api_key` 已填、模型名是支持图片的 VL 模型（纯文本模型会失败且静默跳过）；再确认插件已启用并重启过。
+- **每次说话都会截图吗？费钱吗？** 默认每次都截；设 `min_interval_ms` 后间隔内复用，token 开销大幅下降；`image_detail=low` 也能省不少。
+- **截图会存下来吗？会上传到哪？** 截图不落盘，只发送给你自己配置的视觉模型服务商；请自行评估该服务商的隐私政策。
+- **屏幕上有密码/隐私内容怎么办？** 可在 `narration_prompt` 中加一句"如出现密码、账号等敏感信息请省略"；或暂时在插件管理里停用本插件。
+- **主 LLM 会突然复述我屏幕内容吗？** 不会主动。注入前缀已告知它这是"旁白"，除非你问起，否则它不会主动念叨屏幕细节。
+
+## 故障排查
+
+1. 日志搜 `screen-narrator` 或 `转述`，可看到截图与视觉模型调用的记录与报错
+2. 报 401/404：检查 Key 与 URL（需为完整 `chat/completions` 地址）；模型名必须带视觉能力
+3. 还有问题请到 [本仓库 Issues](https://github.com/A-night-owl-Rabbit/my-neuro-plugin-screen-narrator/issues) 提问
+
+## 更新与卸载
+
+- **更新**：插件广场点更新，或手动覆盖 `community/screen-narrator/` 后重启
+- **卸载**：WebUI「插件管理」停用并删除 `live-2d/plugins/community/screen-narrator/` 文件夹即可
 
 ## 版本记录
 
